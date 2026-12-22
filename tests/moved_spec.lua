@@ -14,6 +14,7 @@ local DETAILS = {
 
 local failed = 0
 local function case(name, fn)
+  vim.o.columns = 200
   local state = vim.fn.tempname()
   vim.fn.mkdir(state, 'p')
   vim.env.XDG_STATE_HOME = state
@@ -41,7 +42,7 @@ local function eq(a, b, msg)
 end
 
 case('notice text', function()
-  eq(NOTICE, moved().notice(), 'notice')
+  eq(NOTICE, moved().notice(200), 'notice')
   eq(DETAILS, moved().details(), 'details')
 end)
 
@@ -103,6 +104,46 @@ case('colorscheme reapplied', function(got)
   end
   settle()
   eq(1, #got.notes, 'one line: ' .. vim.inspect(got.notes))
+end)
+
+case('fits narrow screens', function(got)
+  vim.o.columns = 80
+  local m = moved()
+  m.warn_once()
+  vim.wait(30, function() return false end)
+  local line = got.notes[1][1]
+  assert(#line <= vim.v.echospace, 'longer than the message area (' .. vim.v.echospace .. '): ' .. #line)
+  assert(line:find('c0dorna/hyper.nvim', 1, true) and line:find(':Hyper deprecated', 1, true), line)
+  vim.o.columns = 40
+  assert(#m.notice() < 80 and m.notice():find('c0dorna/hyper.nvim', 1, true), 'shortest wording')
+end)
+
+case('a failing vim.notify raises nothing and still records', function()
+  local m = moved()
+  vim.notify = function() error('broken notifier') end
+  local errors = {}
+  local schedule = vim.schedule
+  vim.schedule = function(fn)
+    schedule(function()
+      local ok, err = pcall(fn)
+      if not ok then table.insert(errors, err) end
+    end)
+  end
+  m.warn_once()
+  vim.wait(30, function() return false end)
+  vim.schedule = schedule
+  eq({}, errors, 'errors')
+  assert(vim.uv.fs_stat(m.record_path()), 'recorded')
+end)
+
+case('works without vim.uv (Neovim 0.9)', function(got)
+  local uv = vim.uv
+  vim.uv = nil
+  local ok, err = pcall(function() moved().warn_once() end)
+  vim.uv = uv
+  assert(ok, tostring(err))
+  vim.wait(30, function() return false end)
+  eq(1, #got.notes, 'shown')
 end)
 
 os.exit(failed == 0 and 0 or 1)

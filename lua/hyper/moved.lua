@@ -14,13 +14,27 @@ function M._started()
   return vim.v.vim_did_enter == 1
 end
 
+--- The one-line notice: the longest wording that fits the message area (v:echospace, the width
+--- left beside the ruler), since a longer one stops startup at "Press ENTER".
+---@param width integer? columns available, v:echospace by default
 ---@return string
-function M.notice()
-  return ('%s has moved to github.com/%s; only that address gets updates (:%s deprecated)'):format(
-    M.plugin,
-    M.new,
-    M.command
-  )
+function M.notice(width)
+  width = width or vim.v.echospace
+  local wordings = {
+    ('%s has moved to github.com/%s; only that address gets updates (:%s deprecated)'):format(
+      M.plugin,
+      M.new,
+      M.command
+    ),
+    ('%s moved: %s gets the updates (:%s deprecated)'):format(M.plugin, M.new, M.command),
+    ('%s moved to %s (:%s deprecated)'):format(M.plugin, M.new, M.command),
+  }
+  for _, text in ipairs(wordings) do
+    if #text <= width then
+      return text
+    end
+  end
+  return wordings[#wordings]
 end
 
 ---@return string[]
@@ -53,12 +67,13 @@ end
 --- Shows the one-line notice unless it was shown before, in this session or on this machine.
 ---@return boolean shown whether the notice is shown now
 function M.warn_once()
-  if shown or vim.uv.fs_stat(M.record_path()) then
+  if shown or (vim.uv or vim.loop).fs_stat(M.record_path()) then
     return false
   end
   shown = true
   local function show()
-    vim.notify(M.notice(), vim.log.levels.WARN)
+    -- a broken notification plugin must not turn this into an error at every start
+    pcall(vim.notify, M.notice(), vim.log.levels.WARN)
     record()
   end
   if M._started() then
