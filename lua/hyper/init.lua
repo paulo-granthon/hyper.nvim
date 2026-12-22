@@ -1,5 +1,10 @@
 local M = {}
 
+-- This copy is archived; tell the user where the plugin went.
+pcall(function()
+  require('hyper.moved').setup()
+end)
+
 local ok, error = pcall(require, 'hyper.error')
 if not ok then
   return vim.api.nvim_err_writeln(require('hyper.const.error').import)

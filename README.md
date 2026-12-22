@@ -1,5 +1,8 @@
 # hyper.nvim
 
+> [!WARNING]
+> **Moved to [c0dorna/hyper.nvim](https://github.com/c0dorna/hyper.nvim).** This repository is archived and gets no more updates. Change `paulo-granthon/hyper.nvim` to `c0dorna/hyper.nvim` in your plugin spec; lazy.nvim switches over on the next `:Lazy update`.
+
 A [Lua](https://www.lua.org/) port of the [Hyper.vim](https://github.com/jdsimcoe/hyper.vim)
 theme for [Neovim](https://neovim.io/) with a few opinionated changes.
 
